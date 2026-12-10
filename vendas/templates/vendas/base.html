@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Sistema de Venda de Ingressos{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 text-gray-800 min-h-screen flex flex-col">
+
+    <header class="bg-slate-800 text-white shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap justify-between items-center gap-4">
+            <a href="{% url 'lista_eventos' %}" class="font-semibold text-base tracking-tight">
+                Sistema de Venda de Ingressos
+            </a>
+            <nav class="flex flex-wrap gap-5 text-sm text-slate-200">
+                <a href="{% url 'lista_eventos' %}" class="hover:text-white">Eventos e Compra</a>
+                <a href="{% url 'dashboard_admin' %}" class="hover:text-white">Dashboard Administrativo</a>
+                <a href="/admin/" target="_blank" class="hover:text-white">Gerenciar Eventos</a>
+                <a href="http://localhost:15672" target="_blank" class="hover:text-white">Painel RabbitMQ</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="max-w-6xl w-full mx-auto px-4 py-6 flex-1">
+        {% if messages %}
+            <div class="mb-5 space-y-2">
+                {% for message in messages %}
+                    <div class="p-3.5 rounded border text-sm {% if message.tags == 'error' %}bg-red-50 border-red-300 text-red-800{% else %}bg-blue-50 border-blue-300 text-blue-800{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+</body>
+</html>

@@ -1,0 +1,162 @@
+{% extends 'vendas/base.html' %}
+
+{% block title %}Dashboard Administrativo{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <div class="flex flex-wrap justify-between items-center gap-4">
+        <div>
+            <h1 class="text-xl font-semibold text-gray-900">Dashboard Administrativo</h1>
+            <p class="text-xs text-gray-500">Atualização automática a cada 2 segundos</p>
+        </div>
+
+        <form method="POST" action="{% url 'simular_demanda' %}" class="bg-white border border-gray-200 p-3 rounded-md shadow-sm flex flex-wrap items-center gap-2 text-sm">
+            {% csrf_token %}
+            <select name="evento_id" required class="border border-gray-300 rounded px-2.5 py-1.5 bg-white text-gray-800">
+                {% for ev in eventos %}
+                    <option value="{{ ev.id }}">{{ ev.nome }} ({{ ev.quantidade_disponivel }} disp.)</option>
+                {% endfor %}
+            </select>
+            <select name="quantidade_lote" class="border border-gray-300 rounded px-2.5 py-1.5 bg-white text-gray-800">
+                <option value="10">10 solicitações</option>
+                <option value="50">50 solicitações</option>
+                <option value="100">100 solicitações</option>
+            </select>
+            <button type="submit" class="bg-slate-800 hover:bg-slate-700 text-white font-medium px-3.5 py-1.5 rounded transition">
+                Simular Demanda
+            </button>
+        </form>
+    </div>
+
+    <!-- Métricas -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="bg-white border border-gray-200 rounded-md p-4 shadow-sm">
+            <span class="text-xs text-gray-500">Eventos Cadastrados</span>
+            <p id="m-eventos" class="text-2xl font-semibold text-gray-900 mt-1">0</p>
+        </div>
+        <div class="bg-white border border-gray-200 rounded-md p-4 shadow-sm">
+            <span class="text-xs text-gray-500">Compras Realizadas</span>
+            <p id="m-compras" class="text-2xl font-semibold text-gray-900 mt-1">0</p>
+        </div>
+        <div class="bg-white border border-gray-200 rounded-md p-4 shadow-sm">
+            <span class="text-xs text-gray-500">Compras Pendentes</span>
+            <p id="m-pendentes" class="text-2xl font-semibold text-yellow-700 mt-1">0</p>
+        </div>
+        <div class="bg-white border border-gray-200 rounded-md p-4 shadow-sm">
+            <span class="text-xs text-gray-500">Compras Concluídas</span>
+            <p id="m-concluidas" class="text-2xl font-semibold text-green-700 mt-1">0</p>
+        </div>
+        <div class="bg-white border border-gray-200 rounded-md p-4 shadow-sm">
+            <span class="text-xs text-gray-500">Pagamentos Aprovados</span>
+            <p id="m-aprovados" class="text-2xl font-semibold text-green-700 mt-1">0</p>
+        </div>
+        <div class="bg-white border border-gray-200 rounded-md p-4 shadow-sm">
+            <span class="text-xs text-gray-500">Pagamentos Recusados</span>
+            <p id="m-recusados" class="text-2xl font-semibold text-red-700 mt-1">0</p>
+        </div>
+        <div class="bg-white border border-gray-200 rounded-md p-4 shadow-sm">
+            <span class="text-xs text-gray-500">Ingressos Emitidos</span>
+            <p id="m-ingressos" class="text-2xl font-semibold text-blue-700 mt-1">0</p>
+        </div>
+        <div class="bg-white border border-gray-200 rounded-md p-4 shadow-sm">
+            <span class="text-xs text-gray-500">Compras com Falhas</span>
+            <p id="m-erros" class="text-2xl font-semibold text-red-700 mt-1">0</p>
+        </div>
+    </div>
+
+    <!-- Estoque -->
+    <div class="bg-white border border-gray-200 rounded-md p-5 shadow-sm">
+        <h2 class="text-base font-semibold text-gray-900 mb-3">Disponibilidade por Evento</h2>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm border-collapse border border-gray-200">
+                <thead class="bg-gray-50 text-gray-700 text-xs uppercase">
+                    <tr>
+                        <th class="border border-gray-200 px-3 py-2">Evento</th>
+                        <th class="border border-gray-200 px-3 py-2">Disponíveis</th>
+                        <th class="border border-gray-200 px-3 py-2">Total</th>
+                        <th class="border border-gray-200 px-3 py-2">Status</th>
+                    </tr>
+                </thead>
+                <tbody id="tabela-eventos"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Listagem de Compras -->
+    <div class="bg-white border border-gray-200 rounded-md p-5 shadow-sm">
+        <h2 class="text-base font-semibold text-gray-900 mb-3">Listagem de Compras</h2>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm border-collapse border border-gray-200">
+                <thead class="bg-gray-50 text-gray-700 text-xs uppercase">
+                    <tr>
+                        <th class="border border-gray-200 px-3 py-2">ID</th>
+                        <th class="border border-gray-200 px-3 py-2">Cliente</th>
+                        <th class="border border-gray-200 px-3 py-2">Evento</th>
+                        <th class="border border-gray-200 px-3 py-2">Qtd</th>
+                        <th class="border border-gray-200 px-3 py-2">Valor Total</th>
+                        <th class="border border-gray-200 px-3 py-2">Status</th>
+                        <th class="border border-gray-200 px-3 py-2">Ação</th>
+                    </tr>
+                </thead>
+                <tbody id="tabela-compras"></tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const urlDashboard = "{% url 'api_dashboard_dados' %}";
+
+    function classeStatus(status) {
+        if (status === 'CONCLUIDO') return 'text-green-700 font-semibold';
+        if (status === 'PAGAMENTO_RECUSADO' || status === 'ERRO') return 'text-red-700 font-semibold';
+        return 'text-yellow-700 font-medium';
+    }
+
+    async function atualizarDashboard() {
+        try {
+            const resp = await fetch(urlDashboard);
+            const data = await resp.json();
+
+            document.getElementById('m-eventos').innerText = data.total_eventos;
+            document.getElementById('m-compras').innerText = data.total_compras;
+            document.getElementById('m-pendentes').innerText = data.compras_pendentes;
+            document.getElementById('m-concluidas').innerText = data.compras_concluidas;
+            document.getElementById('m-aprovados').innerText = data.pagamentos_aprovados;
+            document.getElementById('m-recusados').innerText = data.pagamentos_recusados;
+            document.getElementById('m-ingressos').innerText = data.ingressos_emitidos;
+            document.getElementById('m-erros').innerText = data.compras_erro;
+
+            document.getElementById('tabela-eventos').innerHTML = data.eventos.map(ev => `
+                <tr>
+                    <td class="border border-gray-200 px-3 py-2">${ev.nome}</td>
+                    <td class="border border-gray-200 px-3 py-2">${ev.quantidade_disponivel}</td>
+                    <td class="border border-gray-200 px-3 py-2">${ev.quantidade_total}</td>
+                    <td class="border border-gray-200 px-3 py-2">${ev.status}</td>
+                </tr>
+            `).join('');
+
+            document.getElementById('tabela-compras').innerHTML = data.compras.map(c => `
+                <tr>
+                    <td class="border border-gray-200 px-3 py-2 font-mono text-xs">#${c.id}</td>
+                    <td class="border border-gray-200 px-3 py-2">${c.cliente}</td>
+                    <td class="border border-gray-200 px-3 py-2">${c.evento}</td>
+                    <td class="border border-gray-200 px-3 py-2">${c.quantidade}</td>
+                    <td class="border border-gray-200 px-3 py-2">R$ ${c.valor_total}</td>
+                    <td class="border border-gray-200 px-3 py-2 ${classeStatus(c.status)}">${c.status_display}</td>
+                    <td class="border border-gray-200 px-3 py-2">
+                        <a href="/compra/${c.id}/" class="text-blue-600 hover:underline">Acompanhar</a>
+                    </td>
+                </tr>
+            `).join('');
+        } catch (e) {
+            console.error(e);
+        }
+        setTimeout(atualizarDashboard, 2000);
+    }
+
+    atualizarDashboard();
+</script>
+{% endblock %}

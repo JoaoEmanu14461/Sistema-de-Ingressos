@@ -1,0 +1,4 @@
+Django
+celery
+mysqlclient
+django-celery-results
